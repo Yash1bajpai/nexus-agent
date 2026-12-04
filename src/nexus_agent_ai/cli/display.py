@@ -13,6 +13,7 @@ for stream in (sys.stdout, sys.stderr):
                 pass
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.markdown import Markdown
 from rich.syntax import Syntax
@@ -30,14 +31,14 @@ def print_header(provider_name: str, model_name: str, mode: str = ""):
 
 def create_status(message: str = "Thinking...") -> Any:
     """Create and start a Rich live status spinner."""
-    status = console.status(f"[bold cyan]{message}[/bold cyan]", spinner="line")
+    status = console.status(f"[bold cyan]{escape(message)}[/bold cyan]", spinner="line")
     status.start()
     return status
 
 def update_status(status: Any, message: str):
     """Update the text of an active status spinner."""
     if status is not None:
-        status.update(f"[bold cyan]{message}[/bold cyan]")
+        status.update(f"[bold cyan]{escape(message)}[/bold cyan]")
 
 def stop_status(status: Any):
     """Cleanly stop and hide the active status spinner."""
@@ -47,7 +48,7 @@ def stop_status(status: Any):
 def print_tool_call(tool_name: str, args: Dict[str, Any]):
     """Print tool invocation info. For run_code, shows full code with syntax highlighting."""
     if tool_name == "run_code" and "code" in args:
-        console.print(f"\n  [bold yellow][ACTION][/bold yellow] {tool_name}(language={args.get('language', 'python')})")
+        console.print(f"\n  [bold yellow][ACTION][/bold yellow] {escape(tool_name)}(language={escape(str(args.get('language', 'python')))})")
         code = args["code"]
         syntax = Syntax(code, args.get("language", "python"), theme="monokai", line_numbers=True)
         console.print(syntax)
@@ -56,7 +57,7 @@ def print_tool_call(tool_name: str, args: Dict[str, Any]):
             f'{k}="{v}"' if isinstance(v, str) else f"{k}={v}"
             for k, v in args.items()
         )
-        console.print(f"\n  [bold yellow][ACTION][/bold yellow] {tool_name}({args_str})")
+        console.print(f"\n  [bold yellow][ACTION][/bold yellow] {escape(tool_name)}({escape(args_str)})")
 
 def print_tool_result(result: str, duration: float, tool_name: str = ""):
     """Print tool execution completion and duration. Shows multi-line preview for run_code."""
@@ -67,7 +68,7 @@ def print_tool_result(result: str, duration: float, tool_name: str = ""):
         if len(lines) > 15:
             preview += f"\n  [dim]... ({len(lines) - 15} more lines)[/dim]"
         console.print(f"  [bold green][OBSERVE][/bold green] Done ({duration:.1f}s)")
-        console.print(f"  [dim]{preview}[/dim]")
+        console.print(f"  [dim]{escape(preview)}[/dim]")
     else:
         lines = result.strip().split("\n")
         # Show up to 3 lines of preview for non-code tools
@@ -77,7 +78,7 @@ def print_tool_result(result: str, duration: float, tool_name: str = ""):
             preview = preview[:117] + "..."
         if len(lines) > 3:
             preview += f" ... (+{len(lines)-3} lines)"
-        console.print(f"  [bold green][OBSERVE][/bold green] Done ({duration:.1f}s) -> [dim]{preview}[/dim]")
+        console.print(f"  [bold green][OBSERVE][/bold green] Done ({duration:.1f}s) -> [dim]{escape(preview)}[/dim]")
 
 
 def print_thinking(text: str):
@@ -95,12 +96,12 @@ def print_thinking(text: str):
     preview = " ".join(lines[:3])
     if len(preview) > 200:
         preview = preview[:197] + "..."
-    console.print(f"\n  [bold magenta][THINKING][/bold magenta] {preview}")
+    console.print(f"\n  [bold magenta][THINKING][/bold magenta] {escape(preview)}")
 
 def print_stream_chunk(chunk: str):
     """Print a chunk of streaming token text in real-time."""
     if chunk:
-        console.print(chunk, end="", style="green")
+        console.print(chunk, end="", style="green", markup=False)
 
 def print_response(text: str):
     """Print final response panel with Markdown formatting."""
@@ -117,15 +118,15 @@ def print_footer(tokens: int, cost: float, time: float):
 
 def print_error(message: str):
     """Print error message."""
-    console.print(f"[bold red][ERROR][/bold red] {message}", style="red")
+    console.print(f"[bold red][ERROR][/bold red] {escape(message)}", style="red")
 
 def print_warn(message: str):
     """Print a warning message (e.g. rate limit fallback)."""
-    console.print(f"[bold yellow][WARN][/bold yellow] {message}")
+    console.print(f"[bold yellow][WARN][/bold yellow] {escape(message)}")
 
 def print_info(message: str):
     """Print an informational message."""
-    console.print(f"[bold cyan][INFO][/bold cyan] {message}")
+    console.print(f"[bold cyan][INFO][/bold cyan] {escape(message)}")
 
 def print_fallback_switch(from_provider: str, to_provider: str, reason: str = ""):
     """Print a clean provider-switch warning on rate limit or API/auth error."""
