@@ -33,7 +33,7 @@ jobs:
           path: harness
       - uses: actions/checkout@v4
         with:
-          ref: 019e54eee0882ac7629869fa83959a1d8d55c582
+          ref: 8bac4926064b0fbdd2b681b8b233a34f65311c8e
           persist-credentials: false
           path: product
       - uses: actions/setup-python@v6
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C product rev-parse HEAD)" = 019e54eee0882ac7629869fa83959a1d8d55c582
+          test "$(git -C product rev-parse HEAD)" = 8bac4926064b0fbdd2b681b8b233a34f65311c8e
           test -z "$(git -C product status --porcelain)"
           python harness/ci/cloud_scope_gate.py harness
           python -m venv "$RUNNER_TEMP/cloud-venv"
