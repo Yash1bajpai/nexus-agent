@@ -700,6 +700,15 @@ class Agent:
                                 # State changed: re-running run_tests / read_file / git_* is legitimate now.
                                 executed_tools.clear()
                                 duplicate_counts.clear()  # repeats made before the file changed are not repeats now
+                        if tool_call.name == "run_tests" and "Pytest Results: PASSED" in str(result):
+                            # A green verification supersedes stale non-write errors recorded
+                            # before it (e.g. an early failed git_status or a wrong-path read that
+                            # was never retried). Failed writes stay on the record until the same
+                            # tool/path succeeds, so an unlanded edit is never hidden.
+                            for stale_key in [k for k, t in unresolved_tool.items() if t not in _WRITE_TOOLS]:
+                                unresolved.pop(stale_key, None)
+                                unresolved_tool.pop(stale_key, None)
+
                         duration = time.time() - start
 
                         if self.event_callback:
