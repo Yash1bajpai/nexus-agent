@@ -199,6 +199,21 @@ def _affirmative_code_edit(request: str) -> bool:
     ))
 
 
+# Reasons a real Nexus tool may be missing from a session's offered set. A bare
+# "not allowed" makes local models retry the same call blindly; the guidance
+# tells the model to stop retrying and to say what it could not do.
+_UNOFFERED_TOOL_REASONS = {
+    "run_tests": "test execution is not enabled in this session",
+}
+
+
+def _unoffered_tool_message(name: str) -> str:
+    reason = _UNOFFERED_TOOL_REASONS.get(name)
+    detail = f" ({reason})" if reason else ""
+    return (f"ERROR: Tool '{name}' is not available in this session{detail}. "
+            "Do not call it again; continue without it and say what you could not do.")
+
+
 def _routing_request(user_input: str, history: list) -> str:
     """Resolve retries and narrow return-value followups from real user context."""
     retry = bool(_RETRY_REQUEST.fullmatch(user_input.strip()))
@@ -632,7 +647,7 @@ class Agent:
                         
                         allowed_names = {tool.name for tool in use_tools}
                         if tool_call.name not in allowed_names:
-                            result = f"ERROR: Tool '{tool_call.name}' is not allowed in this session."
+                            result = _unoffered_tool_message(tool_call.name)
                         elif tool_sig in executed_tools:
                             duplicate_counts[tool_sig] = duplicate_counts.get(tool_sig, 0) + 1
                             reread_while_editing = (tool_call.name == "read_file" and not wrote_ok and wants_edit
