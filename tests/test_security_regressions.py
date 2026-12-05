@@ -50,7 +50,7 @@ def test_readonly_rejects_unadvertised_tools(tmp_path, monkeypatch, name, args):
     agent.run("Review code")
     assert not (tmp_path / "canary.txt").exists()
     assert (tmp_path / "existing.txt").read_text() == "good"
-    assert "not allowed" in agent.memory.get()[2]["content"]
+    assert "not available in this session" in agent.memory.get()[2]["content"]
 
 @pytest.mark.parametrize("name", ["credentials.json", ".env.local", "private.key", "token.txt", "id_ed25519"])
 def test_mentions_share_secret_policy(tmp_path, monkeypatch, name):
@@ -156,4 +156,3 @@ def test_model_cannot_hide_failed_tool(tmp_path, monkeypatch):
     result = Agent(p, verbose=False).run("Read missing.py")
     assert "Tool errors occurred" in result
     assert "File not found" in result
-
