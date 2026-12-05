@@ -178,10 +178,15 @@ def _is_sensitive_path(p: Path) -> bool:
     )
 
 def _validate_python_content(path: Path, content: str) -> str | None:
-    """Reject malformed Python before changing a file; never execute it."""
+    """Reject malformed Python before changing a file; never execute it.
+
+    Uses compile() rather than ast.parse(): a bare 'return'/'yield' outside a
+    function or 'break' outside a loop parses as valid AST but is not valid
+    executable Python, and only the compiler rejects it.
+    """
     if path.suffix.lower() == ".py":
         try:
-            ast.parse(content, filename=str(path))
+            compile(content, str(path), "exec")
         except SyntaxError as exc:
             return f"ERROR: Python syntax validation failed at line {exc.lineno}: {exc.msg}. File unchanged."
     return None
