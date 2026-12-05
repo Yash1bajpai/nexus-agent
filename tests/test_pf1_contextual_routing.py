@@ -5,7 +5,7 @@ follow-up edit requests when the antecedent request started with
 Create/Write/Generate/Build/Make, or when the follow-up did not match the
 narrow "make it return" rewrite shape. Both gaps left use_tools=[] and
 effective_max_iter=1, so the model's correct patch_file/write_file call was
-rejected with "Tool 'patch_file' is not allowed in this session".
+rejected as not available in the session.
 """
 import pytest
 from nexus_agent_ai.agent import core
