@@ -6,7 +6,15 @@ Python 3.11+ | MIT | Package: **nexus-agent-ai** | Commands: `nexus-agent-ai`, `
 
 ## Release status
 
-**Version: 2.10.5** (see [PyPI](https://pypi.org/project/nexus-agent-ai/)). Update with `python -m pip install -U nexus-agent-ai`, then run `nexus-agent --version` and `nexus-agent doctor`.
+**Version: 2.10.6** (see [PyPI](https://pypi.org/project/nexus-agent-ai/)). Update with `python -m pip install -U nexus-agent-ai`, then run `nexus-agent --version` and `nexus-agent doctor`.
+
+**2.10.6 fixes:** six defects found by driving the published CLI as a first-time user, plus the first-run model default:
+- Piped or closed stdin (`nexus-agent-ai repl`, or `chat` with no query) ended in a loop of "Error during request" instead of exiting. The session now ends cleanly at end of input.
+- `sessions` and `sessions --delete all` printed a raw sqlite3 traceback when `history.db` was corrupt or truncated. They now report the damaged file and how to recover.
+- A regular file where `~/.nexus-agent` belongs raised FileExistsError at import, so even `--version` failed. The CLI now starts and lets the commands that write report their own errors.
+- `MAX_CONVERSATION_MESSAGES=abc` (same for `CODE_EXECUTION_TIMEOUT`) raised ValueError at import for every command. A bad value now warns once and falls back to the default.
+- A very long prompt (100,000 characters) stalled for minutes in intent detection before any request was sent. The intent probe now inspects a bounded head and tail, so the same prompt answers in about a second.
+- `pull-model` with no arguments downloaded the 2.6B model (about 3.6 GB of RAM needed) even when `doctor` and the setup wizard had picked the 1.2B model for that machine. It now uses the same fit-based choice and says why.
 
 **2.10.5 fixes:** product fixes from PR #23, with local model defaults unchanged:
 - Nonzero subprocess exits are reported as errors, including failed Python commands, with temporary script cleanup covered by regression tests.
@@ -145,7 +153,7 @@ Autonomous `git_commit` is also disabled by default. Prefer the separate `nexus-
 
 ## Local models
 
-The built-in model family is Liquid AI LFM2.5. The initial run downloads a GGUF and, on supported platforms, a checksum-verified llama-server binary. Subsequent local inference works offline after downloads are complete. Web search still uses the network. Local inference has no provider API charge, but uses your CPU/GPU, memory, disk and power.
+The built-in model family is Liquid AI LFM2.5. The small default model is for trying Nexus out, not for real edits: in a two-file test it fixed the requested function but also deleted an unrelated line. Use a cloud provider or a larger local model when the change matters. The initial run downloads a GGUF and, on supported platforms, a checksum-verified llama-server binary. Subsequent local inference works offline after downloads are complete. Web search still uses the network. Local inference has no provider API charge, but uses your CPU/GPU, memory, disk and power.
 
 Official model information:
 
