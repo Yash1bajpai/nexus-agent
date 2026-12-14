@@ -900,9 +900,17 @@ def _pull_model(repo: str = "", file: str = "") -> None:
     function, so callers outside typer must use this helper instead.
     """
     import os
-    from ..providers.local_provider import LocalProvider, _DEFAULT_REPO, _DEFAULT_FILENAME
-    repo = repo.strip() or os.getenv("NEXUS_AGENT_MODEL_REPO", _DEFAULT_REPO)
-    file = file.strip() or os.getenv("NEXUS_AGENT_MODEL_FILENAME", _DEFAULT_FILENAME)
+    from ..providers.local_provider import LocalProvider
+    repo = repo.strip() or os.getenv("NEXUS_AGENT_MODEL_REPO", "")
+    file = file.strip() or os.getenv("NEXUS_AGENT_MODEL_FILENAME", "")
+    if not repo and not file:
+        # No model named: pull the one that fits this machine, the same choice doctor
+        # and the setup wizard make. The old default was the 2.6B model, which needs
+        # about 3.6 GB free RAM and fails to load on a small machine.
+        from ..utils.model_select import available_ram_gb, pick_model
+        choice = pick_model(available_ram_gb())
+        repo, file = choice["repo"], choice["filename"]
+        typer.echo(f"\n   No model named, so this machine's fit was used: {choice.get('reason', '')}".rstrip())
     typer.echo(f"\n🚀 Nexus-Agent — Pulling local model")
     typer.echo(f"   repo: {repo}")
     typer.echo(f"   file: {file}")

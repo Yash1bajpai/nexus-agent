@@ -85,3 +85,33 @@ def test_a_very_long_prompt_is_routed_quickly():
     assert _query_needs_tools("x" * 100000) is False
     assert _query_needs_tools("x" * 100000 + " please read config.py") is True
     assert time.monotonic() - started < 10
+
+
+def test_pull_model_without_arguments_picks_a_model_that_fits(monkeypatch):
+    """`pull-model` used to fetch the 2.6B model (about 3.6 GB of RAM) even when doctor
+    and the setup wizard had picked the 1.2B model for the same machine."""
+    import nexus_agent_ai.utils.model_select as model_select
+    from nexus_agent_ai.providers import local_provider
+
+    monkeypatch.delenv("NEXUS_AGENT_MODEL_REPO", raising=False)
+    monkeypatch.delenv("NEXUS_AGENT_MODEL_FILENAME", raising=False)
+    monkeypatch.setattr(model_select, "available_ram_gb", lambda: 1.6)
+    monkeypatch.setattr(
+        model_select, "pick_model",
+        lambda gb, context_size=4096, android=False: {
+            "repo": "LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+            "filename": "LFM2.5-1.2B-Instruct-Q4_0.gguf",
+            "reason": "Only 1.6 GB RAM free, so the small model was chosen.",
+        },
+    )
+    seen = {}
+    monkeypatch.setattr(
+        local_provider.LocalProvider, "setup_model",
+        lambda self, verify_download=False: seen.update(
+            repo=self.model_id, file=self.filename) or "/tmp/model.gguf",
+    )
+
+    cli._pull_model()
+
+    assert seen == {"repo": "LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+                    "file": "LFM2.5-1.2B-Instruct-Q4_0.gguf"}
