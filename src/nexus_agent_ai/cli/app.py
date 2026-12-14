@@ -1,8 +1,10 @@
+import sqlite3
 import sys
 import time
 import re
 from contextvars import ContextVar
 from pathlib import Path
+import click
 import typer
 from typing import Optional, Any, Tuple
 
@@ -432,7 +434,13 @@ def repl(
                         typer.echo("^C")
                         continue
                 else:
-                    user_input = typer.prompt(">> You").strip()
+                    try:
+                        user_input = typer.prompt(">> You").strip()
+                    except (EOFError, click.Abort, typer.Abort):
+                        # Piped or closed stdin: click raises Abort, not EOFError, and
+                        # the generic handler below would spin on it forever.
+                        typer.echo("\nEnd of input. Ending session.")
+                        break
 
                 if not user_input:
                     continue
@@ -923,18 +931,26 @@ def sessions_cmd(
 ):
     """List or delete stored persistent chat sessions."""
     from ..agent.persistence import SQLiteMemory, get_workspace_session_id
-    if delete:
-        if delete.lower() == "all":
-            all_s = SQLiteMemory.list_sessions()
-            for s in all_s:
-                SQLiteMemory.delete_session(s["session_id"])
-            display.print_info(f"Cleared all {len(all_s)} persistent session(s).")
-        else:
-            SQLiteMemory.delete_session(delete)
-            display.print_info(f"Deleted session '{delete}'.")
-        return
+    try:
+        if delete:
+            if delete.lower() == "all":
+                all_s = SQLiteMemory.list_sessions()
+                for s in all_s:
+                    SQLiteMemory.delete_session(s["session_id"])
+                display.print_info(f"Cleared all {len(all_s)} persistent session(s).")
+            else:
+                SQLiteMemory.delete_session(delete)
+                display.print_info(f"Deleted session '{delete}'.")
+            return
 
-    sessions_list = SQLiteMemory.list_sessions()
+        sessions_list = SQLiteMemory.list_sessions()
+    except sqlite3.DatabaseError as e:
+        db_path = Path.home() / ".nexus-agent" / "history.db"
+        display.print_error(
+            f"Could not read the session database at {db_path}: {e}. "
+            f"Move or delete that file to start a fresh history; nothing else is affected."
+        )
+        raise typer.Exit(code=1)
     if not sessions_list:
         typer.echo("\nNo persistent sessions found.")
         typer.echo("Run 'nexus repl --persist' or 'nexus chat --persist \"...\"' to record sessions.\n")

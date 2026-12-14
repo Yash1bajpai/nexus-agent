@@ -152,9 +152,20 @@ _LIVE_SEARCH_REQUEST = re.compile(
 )
 
 
+_ROUTING_PROBE_CHARS = 2000
+
+
 def _query_needs_tools(user_input: str) -> bool:
-    """Determine if a query likely needs tool access (file ops, code, git, etc.)."""
+    """Determine if a query likely needs tool access (file ops, code, git, etc.).
+
+    Most patterns below put ``.*`` between two word groups, so running them over the
+    whole prompt costs O(len^2) and a long paste (100k characters) stalls for minutes
+    before any request is sent. Inspect a bounded head and tail instead: the intent
+    sits at one end of a pasted block, and the cost stays flat.
+    """
     q = user_input.lower().strip()
+    if len(q) > _ROUTING_PROBE_CHARS * 2:
+        q = q[:_ROUTING_PROBE_CHARS] + "\n" + q[-_ROUTING_PROBE_CHARS:]
     if _LIVE_SEARCH_REQUEST.search(q):
         return True
     for pattern in _TOOL_PATTERNS:

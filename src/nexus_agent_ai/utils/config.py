@@ -3,7 +3,13 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 USER_CONFIG_DIR = Path.home() / ".nexus-agent"
-USER_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    # A read-only home, or a stray file where the config directory should be, must not
+    # stop the CLI from starting: every command imports this module. Writes to the
+    # directory report their own errors when they happen.
+    USER_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 GLOBAL_ENV_FILE = USER_CONFIG_DIR / ".env"
 
 def _find_project_root() -> Path:
@@ -32,9 +38,21 @@ def get_env_or_raise(key: str) -> str:
         raise ConfigError(f"{key} not found in environment variables or .env file.")
     return val
 
+def env_int(name: str, default: int) -> int:
+    """Read an integer setting, falling back to the default instead of crashing at import."""
+    import sys
+    raw = os.getenv(name)
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        return int(str(raw).strip())
+    except (TypeError, ValueError):
+        print(f"[WARN] {name}={raw!r} is not a whole number; using {default}.", file=sys.stderr)
+        return default
+
 DEFAULT_PROVIDER = os.getenv("DEFAULT_PROVIDER", "local")
-MAX_CONVERSATION_MESSAGES = int(os.getenv("MAX_CONVERSATION_MESSAGES", "60"))
-CODE_EXECUTION_TIMEOUT = int(os.getenv("CODE_EXECUTION_TIMEOUT", "10"))
+MAX_CONVERSATION_MESSAGES = env_int("MAX_CONVERSATION_MESSAGES", 60)
+CODE_EXECUTION_TIMEOUT = env_int("CODE_EXECUTION_TIMEOUT", 10)
 
 PRICING = {
     "LiquidAI/LFM2.5-2.6B-GGUF": {"input": 0.0, "output": 0.0},
