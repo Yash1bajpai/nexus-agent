@@ -263,7 +263,7 @@ python -m pip install build
 python -m build
 ```
 
-On main as of 14 December 2026 (Python 3.12, `pip install -e '.[dev]'`), the suite collects 1,139 tests and a full run gives **1,126 passed, 14 skipped, 0 failed** in about 25 seconds.
+On main as of 14 December 2026 (Python 3.12, `pip install -e '.[dev,all,web]'`, the dependency set CI installs), the suite collects 1,149 tests and a full run gives **1,142 passed, 7 skipped, 0 failed** in about 27 seconds.
 
 The module-entry subprocess test keeps its temporary working directory and home, but explicitly inherits the test runner's resolved import paths. Pytest's `pythonpath` setting does not configure child interpreters, and replacing `HOME` can hide user-site dependencies even after an editable project install. This is test-environment setup, not application import fallback.
 
